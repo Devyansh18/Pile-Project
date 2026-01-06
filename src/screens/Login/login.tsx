@@ -8,6 +8,7 @@ import {
   Dimensions,
   StatusBar,
   ActivityIndicator,
+  Alert,
 } from 'react-native';
 import React, { useState } from 'react';
 // import styles from './styles';
@@ -26,20 +27,32 @@ const Login = ({}) => {
   const navigation = useNavigation<any>();
   const dispatch = useDispatch();
 
-  const [email, setEmail] = useState('testpracticaluser001@mailinator.com');
-  const [password, setPassword] = useState('Test@123');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
 
   const [login, { isLoading }] = useLoginMutation();
 
-  const onLogin = async () => {
-    try {
-      const res = await login({ email, password }).unwrap();
-      dispatch(setLoginSuccess(res.token));
-      navigation.replace('MainTabs');
-    } catch (e) {
-      console.log('Login failed', e);
+const handleLogin = async () => {
+  if (!email.trim() || !password.trim()) {
+    Alert.alert('Please enter email and password');
+    return;
+  }
+
+  try {
+    const res = await login({ email, password }).unwrap();
+    if (!res?.data?.token) {
+      Alert.alert('Invalid email or password');
+      return;
     }
-  };
+    dispatch(setLoginSuccess(res.data?.token));
+    navigation.replace('MainTabs');
+  } catch (error) {
+    Alert.alert('Login failed');
+    console.log('Login error:', error);
+  }
+};
+
+
 
   return (
     <SafeAreaView style={styles.container}>
@@ -91,12 +104,17 @@ const Login = ({}) => {
               borderRadius: 4,
               marginVertical: 20,
             }}
-            onPress={onLogin}
+            onPress={handleLogin}
+             disabled={!email || !password || isLoading}
           >
             {isLoading ? (
               <ActivityIndicator size="small" color="#FFFFFF" />
             ) : (
-              <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '500' }}>Sign In</Text>
+              <Text
+                style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '500' }}
+              >
+                Sign In
+              </Text>
             )}
           </TouchableOpacity>
           <Text style={{ alignSelf: 'flex-end' }}>
